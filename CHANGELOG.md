@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Tracks Alterac Valley reputation: a rolling per-hour rate and a session total for Stormpike Guard (Alliance) or Frostwolf Clan (Horde). Turn the row off under Battleground reputation in settings.
+
 ## 1.0-beta
 
 - The tracker window is resizable: drag the grip in its bottom-right corner to make it larger. The size is saved per character.

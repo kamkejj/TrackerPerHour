@@ -11,6 +11,9 @@ local SECTIONS = {
     { "showKills", "Show kills row" },
     { "showXP", "Show XP (rolling) row" },
   } },
+  { "Battleground reputation", {
+    { "showRepAV", "Show Alterac Valley row" },
+  } },
   { "Session", {
     { "countPet", "Count pet kills as mine" },
     { "autoStart", "Start a session on login" },

@@ -15,6 +15,9 @@ function Session.reset(s)
   -- Each coin or XP change as { at = GetTime() seconds, change = amount }, oldest first, for the rolling rates.
   s.recentMoney, s.recentXP = {}, {}
   s.lastMoney, s.lastXP, s.lastXPMax = nil, nil, nil
+  -- Reputation is kept per faction key (such as "av"): rep[key] is the session total, recentRep[key]
+  -- its rolling list and lastRep[key] the standing last seen.
+  s.rep, s.recentRep, s.lastRep = {}, {}, {}
   return s
 end
 
@@ -22,11 +25,14 @@ function Session.new()
   return Session.reset({})
 end
 
-function Session.start(s, now, money, xp, xpMax)
+-- reps: the current standing of each tracked faction, by key; a faction left out is picked up on its first change.
+function Session.start(s, now, money, xp, xpMax, reps)
   if s.running then return end
   s.running, s.startedAt = true, now
   s.firstStartedAt = s.firstStartedAt or now
   s.lastMoney, s.lastXP, s.lastXPMax = money, xp, xpMax
+  s.lastRep = {}
+  for key, standing in pairs(reps or {}) do s.lastRep[key] = standing end
 end
 
 function Session.stop(s, now)
@@ -60,11 +66,11 @@ function Session.rollingPerHour(s, recent, now)
   return math.max(0, total * 3600 / math.min(now - first, ROLLING_SECONDS))
 end
 
--- Adds a change to s[key] and drops the ones more than an hour old.
-local function remember(s, key, change, now)
+-- Adds a change to the list t[key] and drops the ones more than an hour old.
+local function remember(t, key, change, now)
   -- Sessions saved before a rolling rate existed have no list for it.
-  local recent = s[key] or {}
-  s[key] = recent
+  local recent = t[key] or {}
+  t[key] = recent
   recent[#recent + 1] = { at = now, change = change }
   while recent[1].at <= now - ROLLING_SECONDS do table.remove(recent, 1) end
 end
@@ -89,4 +95,17 @@ function Session.xp(s, xp, xpMax, now)
   s.xp = s.xp + change
   s.lastXP, s.lastXPMax = xp, xpMax
   if change > 0 then remember(s, "recentXP", change, now) end
+end
+
+-- standing: the faction's total reputation, which keeps counting up across Friendly, Honored and so on.
+-- Losses count against gains, as spent coin does.
+function Session.rep(s, key, standing, now)
+  if not s.running or standing == nil then return end
+  -- Sessions saved before reputation was tracked have none of these tables.
+  s.rep, s.recentRep, s.lastRep = s.rep or {}, s.recentRep or {}, s.lastRep or {}
+  local last = s.lastRep[key]
+  s.lastRep[key] = standing
+  if last == nil or standing == last then return end
+  s.rep[key] = (s.rep[key] or 0) + standing - last
+  remember(s.recentRep, key, standing - last, now)
 end

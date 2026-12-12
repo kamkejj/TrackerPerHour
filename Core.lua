@@ -8,6 +8,7 @@ ns.TITLE = "Tracker Per Hour"
 local DEFAULT_SETTINGS = {
   showMinimap = true, locked = false,
   showGoldNet = true, showGoldGross = true, showKills = true, showXP = true,
+  showRepAV = true,
   countPet = true, autoStart = false,
   style = "minimal",
 }
@@ -19,6 +20,37 @@ local COIN_ICONS = {
   "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t",
 }
 
+-- Battleground reputations, one row each. key names the faction in the session, setting switches
+-- the row on, and Alliance and Horde are the faction IDs for each side.
+local BG_REPS = {
+  { key = "av", label = "AV rep", setting = "showRepAV", Alliance = 730, Horde = 729 }, -- Stormpike Guard, Frostwolf Clan
+}
+
+-- The faction's total reputation, or nil if the client does not say. Like other Forever addons, this
+-- reads C_Reputation first and falls back to the older function.
+local function standing(factionID)
+  local value
+  if C_Reputation and C_Reputation.GetFactionDataByID then
+    local data = C_Reputation.GetFactionDataByID(factionID)
+    value = data and data.currentStanding
+  elseif GetFactionInfoByID then
+    value = select(6, GetFactionInfoByID(factionID))
+  end
+  -- Comparing a secret value raises an error, so it is checked before anything else.
+  if issecretvalue(value) then return nil end
+  return value
+end
+
+-- The standing of every tracked faction for the player's side, by key. Empty for a character on neither side.
+local function repStandings()
+  local side, standings = UnitFactionGroup("player"), {}
+  for _, rep in ipairs(BG_REPS) do
+    local factionID = rep[side]
+    if factionID then standings[rep.key] = standing(factionID) end
+  end
+  return standings
+end
+
 -- The windows add functions here to redraw when the session or a setting changes.
 ns.listeners = {}
 function ns.changed()
@@ -26,7 +58,7 @@ function ns.changed()
 end
 
 function ns.start()
-  Session.start(ns.db.session, GetTime(), GetMoney(), UnitXP("player"), UnitXPMax("player"))
+  Session.start(ns.db.session, GetTime(), GetMoney(), UnitXP("player"), UnitXPMax("player"), repStandings())
   ns.changed()
 end
 
@@ -49,11 +81,15 @@ end
 
 function ns.lines()
   local settings = ns.db.settings
+  local reps = {}
+  for _, rep in ipairs(BG_REPS) do
+    if settings[rep.setting] then reps[#reps + 1] = { rep.key, rep.label } end
+  end
   return Format.lines(ns.db.session, GetTime(), {
     goldNet = settings.showGoldNet, goldGross = settings.showGoldGross,
     kills = settings.showKills, xp = settings.showXP,
     xpNow = UnitXP("player"), xpMax = UnitXPMax("player"), level = UnitLevel("player"),
-    xpOff = cannotGainXP(), coinUnits = COIN_ICONS,
+    xpOff = cannotGainXP(), coinUnits = COIN_ICONS, reps = reps,
   })
 end
 
@@ -95,6 +131,10 @@ end
 
 function events.PLAYER_XP_UPDATE()
   Session.xp(ns.db.session, UnitXP("player"), UnitXPMax("player"), GetTime())
+end
+
+function events.UPDATE_FACTION()
+  for key, value in pairs(repStandings()) do Session.rep(ns.db.session, key, value, GetTime()) end
 end
 
 function events.PARTY_KILL(attackerGUID)

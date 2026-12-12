@@ -46,7 +46,8 @@ local function perHourText(s, total, now, format)
 end
 
 -- view: { goldNet, goldGross, kills, xp = which rows to show; xpNow, xpMax = the XP bar;
---         level = the character's level; xpOff = character cannot gain XP; coinUnits = see Format.coin }
+--         level = the character's level; xpOff = character cannot gain XP; coinUnits = see Format.coin;
+--         reps = a list of { key, label } for the reputation rows to show, in order }
 -- Returns rows of { label, rate, total }, used by both the window and the minimap tooltip.
 function Format.lines(s, now, view)
   local lines = {}
@@ -71,6 +72,12 @@ function Format.lines(s, now, view)
     local needed = view.xpMax - view.xpNow
     local eta = rate and rate > 0 and Format.duration(needed / rate * 3600) or NO_VALUE
     lines[#lines + 1] = { "To level " .. (view.level + 1), Format.count(needed) .. " XP", eta }
+  end
+  for _, rep in ipairs(view.reps or {}) do
+    local key = rep[1]
+    local recent, total = s.recentRep and s.recentRep[key], s.rep and s.rep[key] or 0
+    lines[#lines + 1] = { rep[2] .. " (rolling)", rateText(Session.rollingPerHour(s, recent, now), Format.count),
+      Format.count(total) }
   end
   return lines
 end

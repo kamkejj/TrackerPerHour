@@ -1,6 +1,6 @@
 # Tracker Per Hour
 
-A lightweight World of Warcraft addon that shows how much gold, how many kills and how much experience you earn per hour. Start a session when you begin farming or questing, and stop or reset it whenever you like.
+A lightweight World of Warcraft addon that shows how much gold, how many kills, how much experience and how much battleground reputation you earn per hour. Start a session when you begin farming or questing, and stop or reset it whenever you like.
 
 > **For WoW Forever only.** This addon is built for the WoW Forever client and is not supported on Retail, Classic Era or other versions of the game.
 
@@ -8,6 +8,7 @@ A lightweight World of Warcraft addon that shows how much gold, how many kills a
 
 - **Per-hour rates** for gold, kills and experience over a session you start, stop and reset.
 - **Rolling gold and XP rates** that cover the last hour, so they follow your current pace.
+- **Alterac Valley reputation**: a rolling per-hour rate and session total for Stormpike Guard or Frostwolf Clan, whichever your side earns.
 - **Session totals**: gross gold gained, net gold, kill count, and estimated time to your next level.
 - **Pet kills** can count as your own (optional setting).
 - **Two window styles**: minimalist and classic.
