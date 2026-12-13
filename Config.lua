@@ -13,6 +13,8 @@ local SECTIONS = {
   } },
   { "Battleground reputation", {
     { "showRepAV", "Show Alterac Valley row" },
+    { "showRepWSG", "Show Warsong Gulch row" },
+    { "showRepAB", "Show Arathi Basin row" },
   } },
   { "Session", {
     { "countPet", "Count pet kills as mine" },

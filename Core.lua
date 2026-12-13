@@ -8,7 +8,7 @@ ns.TITLE = "Tracker Per Hour"
 local DEFAULT_SETTINGS = {
   showMinimap = true, locked = false,
   showGoldNet = true, showGoldGross = true, showKills = true, showXP = true,
-  showRepAV = true,
+  showRepAV = true, showRepWSG = true, showRepAB = true,
   countPet = true, autoStart = false,
   style = "minimal",
 }
@@ -24,6 +24,8 @@ local COIN_ICONS = {
 -- the row on, and Alliance and Horde are the faction IDs for each side.
 local BG_REPS = {
   { key = "av", label = "AV rep", setting = "showRepAV", Alliance = 730, Horde = 729 }, -- Stormpike Guard, Frostwolf Clan
+  { key = "wsg", label = "WSG rep", setting = "showRepWSG", Alliance = 890, Horde = 889 }, -- Silverwing Sentinels, Warsong Outriders
+  { key = "ab", label = "AB rep", setting = "showRepAB", Alliance = 509, Horde = 510 }, -- League of Arathor, The Defilers
 }
 
 -- The faction's total reputation, or nil if the client does not say. Like other Forever addons, this

@@ -8,7 +8,10 @@ A lightweight World of Warcraft addon that shows how much gold, how many kills, 
 
 - **Per-hour rates** for gold, kills and experience over a session you start, stop and reset.
 - **Rolling gold and XP rates** that cover the last hour, so they follow your current pace.
-- **Alterac Valley reputation**: a rolling per-hour rate and session total for Stormpike Guard or Frostwolf Clan, whichever your side earns.
+- **Battleground reputation**: a rolling per-hour rate and session total for each battleground faction, whichever side you are on:
+  - Alterac Valley: Stormpike Guard or Frostwolf Clan
+  - Warsong Gulch: Silverwing Sentinels or Warsong Outriders
+  - Arathi Basin: League of Arathor or The Defilers
 - **Session totals**: gross gold gained, net gold, kill count, and estimated time to your next level.
 - **Pet kills** can count as your own (optional setting).
 - **Two window styles**: minimalist and classic.
