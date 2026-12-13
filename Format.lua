@@ -58,7 +58,8 @@ end
 -- view: { goldNet, goldGross, kills, xp = which rows to show; xpNow, xpMax = the XP bar;
 --         level = the character's level; xpOff = character cannot gain XP; coinUnits = see Format.coin;
 --         reps = a list of { key, name, nextRank } for the reputation rows to show, in order, where
---         nextRank is { needed, rank } for the next rank, { maxed, rank } at the top one, or nil if unknown }
+--         nextRank is { needed, rank, earned, size } for the next rank, { maxed, rank } at the top one,
+--         or nil if unknown }
 -- Returns rows of { label, rate, total }, used by both the window and the minimap tooltip.
 function Format.lines(s, now, view)
   local lines = {}
@@ -93,8 +94,12 @@ function Format.lines(s, now, view)
     if nextRank and nextRank.maxed then
       lines[#lines + 1] = { name .. " rank", nextRank.rank, NO_VALUE }
     elseif nextRank then
-      local eta = rate and rate > 0 and Format.duration(nextRank.needed / rate * 3600) or NO_VALUE
-      lines[#lines + 1] = { name .. " to " .. nextRank.rank, Format.exact(nextRank.needed) .. " rep", eta }
+      -- Progress through the current rank, such as 2,500/12,000, then what is left and how long it will take.
+      local progress = nextRank.size and Format.exact(nextRank.earned) .. "/" .. Format.exact(nextRank.size)
+        or NO_VALUE
+      local left = Format.exact(nextRank.needed) .. " left"
+      if rate and rate > 0 then left = left .. " (" .. Format.duration(nextRank.needed / rate * 3600) .. ")" end
+      lines[#lines + 1] = { name .. " to " .. nextRank.rank, progress, left }
     end
   end
   return lines

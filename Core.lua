@@ -36,23 +36,27 @@ local function rankName(rank)
   return _G["FACTION_STANDING_LABEL" .. rank] or RANK_NAMES[rank]
 end
 
--- The faction's total reputation, its rank and the total at which the next rank starts, or nil for
--- any the client does not say. Like other Forever addons, this reads C_Reputation first and falls
--- back to the older function.
+-- The faction's total reputation, its rank, and the totals at which this rank and the next start,
+-- or nil for any the client does not say. Like other Forever addons, this reads C_Reputation first
+-- and falls back to the older function.
 local function factionInfo(factionID)
-  local value, rank, nextAt
+  local value, rank, startAt, nextAt
   if C_Reputation and C_Reputation.GetFactionDataByID then
     local data = C_Reputation.GetFactionDataByID(factionID)
-    if data then value, rank, nextAt = data.currentStanding, data.reaction, data.nextReactionThreshold end
+    if data then
+      value, rank = data.currentStanding, data.reaction
+      startAt, nextAt = data.currentReactionThreshold, data.nextReactionThreshold
+    end
   elseif GetFactionInfoByID then
-    local _, _, standingID, _, barMax, barValue = GetFactionInfoByID(factionID)
-    value, rank, nextAt = barValue, standingID, barMax
+    local _, _, standingID, barMin, barMax, barValue = GetFactionInfoByID(factionID)
+    value, rank, startAt, nextAt = barValue, standingID, barMin, barMax
   end
   -- Comparing a secret value raises an error, so each is checked before anything else.
   if issecretvalue(value) then value = nil end
   if issecretvalue(rank) then rank = nil end
+  if issecretvalue(startAt) then startAt = nil end
   if issecretvalue(nextAt) then nextAt = nil end
-  return value, rank, nextAt
+  return value, rank, startAt, nextAt
 end
 
 -- The standing of every tracked faction for the player's side, by key. Empty for a character on neither side.
@@ -65,14 +69,19 @@ local function repStandings()
   return standings
 end
 
--- What the faction needs for its next rank, as { needed = reputation, rank = the rank's name },
--- { maxed = true } at Exalted, or nil if the client does not say.
+-- What the faction needs for its next rank, as { needed = reputation still to earn, rank = the next
+-- rank's name, earned and size = progress through the current rank }, { maxed = true } at Exalted,
+-- or nil if the client does not say. earned and size are nil if the client gives no start for the rank.
 local function nextRank(factionID)
-  local value, rank, nextAt = factionInfo(factionID)
+  local value, rank, startAt, nextAt = factionInfo(factionID)
   if not rank then return nil end
   if rank >= MAX_RANK then return { maxed = true, rank = rankName(MAX_RANK) } end
   if not value or not nextAt then return nil end
-  return { needed = math.max(0, nextAt - value), rank = rankName(rank + 1) }
+  local progress = { needed = math.max(0, nextAt - value), rank = rankName(rank + 1) }
+  if startAt and nextAt > startAt then
+    progress.earned, progress.size = math.max(0, value - startAt), nextAt - startAt
+  end
+  return progress
 end
 
 -- The windows add functions here to redraw when the session or a setting changes.
