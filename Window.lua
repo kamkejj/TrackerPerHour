@@ -4,7 +4,7 @@ local Session, Format = ns.Session, ns.Format
 local Window = {}
 ns.Window = Window
 
-local ROW_PAD, RATE_COLUMN = 8, 100
+local ROW_PAD, RATE_COLUMN = 8, 110
 local BUTTON_HEIGHT, BUTTON_GAP = 22, 8
 local REDRAW_SECONDS = 0.25
 local GRIP_SIZE = 16

@@ -8,7 +8,7 @@ A lightweight World of Warcraft addon that shows how much gold, how many kills, 
 
 - **Per-hour rates** for gold, kills and experience over a session you start, stop and reset.
 - **Rolling gold and XP rates** that cover the last hour, so they follow your current pace.
-- **Battleground reputation**: a rolling per-hour rate and session total for each battleground faction, whichever side you are on:
+- **Battleground reputation**: a rolling per-hour rate and session total for each battleground faction, whichever side you are on, plus the reputation still needed for your next rank and how long it will take at your current pace:
   - Alterac Valley: Stormpike Guard or Frostwolf Clan
   - Warsong Gulch: Silverwing Sentinels or Warsong Outriders
   - Arathi Basin: League of Arathor or The Defilers

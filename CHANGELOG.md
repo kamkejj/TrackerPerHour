@@ -4,6 +4,7 @@
 
 - Tracks Alterac Valley reputation: a rolling per-hour rate and a session total for Stormpike Guard (Alliance) or Frostwolf Clan (Horde). Turn the row off under Battleground reputation in settings.
 - Tracks Warsong Gulch reputation (Silverwing Sentinels or Warsong Outriders) and Arathi Basin reputation (League of Arathor or The Defilers) the same way, each with its own row and setting.
+- Each battleground also shows the reputation still needed for the next rank (such as "AV to Revered: 4,250 rep") and the time to reach it at the rolling rate. At Exalted it shows the rank instead.
 
 ## 1.0-beta
 

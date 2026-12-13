@@ -23,6 +23,16 @@ function Format.count(n)
   return string.format("%.1fm", n / 1000000)
 end
 
+-- The whole number in full, with commas between thousands, such as 12,345.
+function Format.exact(n)
+  local text = string.format("%d", math.floor(n + 0.5))
+  local grouped
+  repeat
+    text, grouped = text:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+  until grouped == 0
+  return text
+end
+
 function Format.clock(seconds)
   local t = math.floor(seconds)
   return string.format("%d:%02d:%02d", math.floor(t / 3600), math.floor(t / 60) % 60, t % 60)
@@ -47,7 +57,8 @@ end
 
 -- view: { goldNet, goldGross, kills, xp = which rows to show; xpNow, xpMax = the XP bar;
 --         level = the character's level; xpOff = character cannot gain XP; coinUnits = see Format.coin;
---         reps = a list of { key, label } for the reputation rows to show, in order }
+--         reps = a list of { key, name, nextRank } for the reputation rows to show, in order, where
+--         nextRank is { needed, rank } for the next rank, { maxed, rank } at the top one, or nil if unknown }
 -- Returns rows of { label, rate, total }, used by both the window and the minimap tooltip.
 function Format.lines(s, now, view)
   local lines = {}
@@ -74,10 +85,17 @@ function Format.lines(s, now, view)
     lines[#lines + 1] = { "To level " .. (view.level + 1), Format.count(needed) .. " XP", eta }
   end
   for _, rep in ipairs(view.reps or {}) do
-    local key = rep[1]
+    local key, name, nextRank = rep[1], rep[2], rep[3]
     local recent, total = s.recentRep and s.recentRep[key], s.rep and s.rep[key] or 0
-    lines[#lines + 1] = { rep[2] .. " (rolling)", rateText(Session.rollingPerHour(s, recent, now), Format.count),
-      Format.count(total) }
+    local text, rate = rateText(Session.rollingPerHour(s, recent, now), Format.count)
+    lines[#lines + 1] = { name .. " rep (rolling)", text, Format.count(total) }
+    -- Like the time to level, the time to the next rank runs on the rolling rate.
+    if nextRank and nextRank.maxed then
+      lines[#lines + 1] = { name .. " rank", nextRank.rank, NO_VALUE }
+    elseif nextRank then
+      local eta = rate and rate > 0 and Format.duration(nextRank.needed / rate * 3600) or NO_VALUE
+      lines[#lines + 1] = { name .. " to " .. nextRank.rank, Format.exact(nextRank.needed) .. " rep", eta }
+    end
   end
   return lines
 end

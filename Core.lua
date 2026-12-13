@@ -20,27 +20,39 @@ local COIN_ICONS = {
   "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t",
 }
 
--- Battleground reputations, one row each. key names the faction in the session, setting switches
--- the row on, and Alliance and Horde are the faction IDs for each side.
+-- Battleground reputations, one row each. key names the faction in the session, name is the short
+-- battleground name the rows show, setting switches the rows on, and Alliance and Horde are the
+-- faction IDs for each side.
 local BG_REPS = {
-  { key = "av", label = "AV rep", setting = "showRepAV", Alliance = 730, Horde = 729 }, -- Stormpike Guard, Frostwolf Clan
-  { key = "wsg", label = "WSG rep", setting = "showRepWSG", Alliance = 890, Horde = 889 }, -- Silverwing Sentinels, Warsong Outriders
-  { key = "ab", label = "AB rep", setting = "showRepAB", Alliance = 509, Horde = 510 }, -- League of Arathor, The Defilers
+  { key = "av", name = "AV", setting = "showRepAV", Alliance = 730, Horde = 729 }, -- Stormpike Guard, Frostwolf Clan
+  { key = "wsg", name = "WSG", setting = "showRepWSG", Alliance = 890, Horde = 889 }, -- Silverwing Sentinels, Warsong Outriders
+  { key = "ab", name = "AB", setting = "showRepAB", Alliance = 509, Horde = 510 }, -- League of Arathor, The Defilers
 }
 
--- The faction's total reputation, or nil if the client does not say. Like other Forever addons, this
--- reads C_Reputation first and falls back to the older function.
-local function standing(factionID)
-  local value
+-- Reputation ranks run from 1 (Hated) to 8 (Exalted). The client's own labels are used when it has them.
+local MAX_RANK = MAX_REPUTATION_REACTION or 8
+local RANK_NAMES = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+local function rankName(rank)
+  return _G["FACTION_STANDING_LABEL" .. rank] or RANK_NAMES[rank]
+end
+
+-- The faction's total reputation, its rank and the total at which the next rank starts, or nil for
+-- any the client does not say. Like other Forever addons, this reads C_Reputation first and falls
+-- back to the older function.
+local function factionInfo(factionID)
+  local value, rank, nextAt
   if C_Reputation and C_Reputation.GetFactionDataByID then
     local data = C_Reputation.GetFactionDataByID(factionID)
-    value = data and data.currentStanding
+    if data then value, rank, nextAt = data.currentStanding, data.reaction, data.nextReactionThreshold end
   elseif GetFactionInfoByID then
-    value = select(6, GetFactionInfoByID(factionID))
+    local _, _, standingID, _, barMax, barValue = GetFactionInfoByID(factionID)
+    value, rank, nextAt = barValue, standingID, barMax
   end
-  -- Comparing a secret value raises an error, so it is checked before anything else.
-  if issecretvalue(value) then return nil end
-  return value
+  -- Comparing a secret value raises an error, so each is checked before anything else.
+  if issecretvalue(value) then value = nil end
+  if issecretvalue(rank) then rank = nil end
+  if issecretvalue(nextAt) then nextAt = nil end
+  return value, rank, nextAt
 end
 
 -- The standing of every tracked faction for the player's side, by key. Empty for a character on neither side.
@@ -48,9 +60,19 @@ local function repStandings()
   local side, standings = UnitFactionGroup("player"), {}
   for _, rep in ipairs(BG_REPS) do
     local factionID = rep[side]
-    if factionID then standings[rep.key] = standing(factionID) end
+    if factionID then standings[rep.key] = (factionInfo(factionID)) end
   end
   return standings
+end
+
+-- What the faction needs for its next rank, as { needed = reputation, rank = the rank's name },
+-- { maxed = true } at Exalted, or nil if the client does not say.
+local function nextRank(factionID)
+  local value, rank, nextAt = factionInfo(factionID)
+  if not rank then return nil end
+  if rank >= MAX_RANK then return { maxed = true, rank = rankName(MAX_RANK) } end
+  if not value or not nextAt then return nil end
+  return { needed = math.max(0, nextAt - value), rank = rankName(rank + 1) }
 end
 
 -- The windows add functions here to redraw when the session or a setting changes.
@@ -83,9 +105,12 @@ end
 
 function ns.lines()
   local settings = ns.db.settings
-  local reps = {}
+  local side, reps = UnitFactionGroup("player"), {}
   for _, rep in ipairs(BG_REPS) do
-    if settings[rep.setting] then reps[#reps + 1] = { rep.key, rep.label } end
+    if settings[rep.setting] then
+      local factionID = rep[side]
+      reps[#reps + 1] = { rep.key, rep.name, factionID and nextRank(factionID) }
+    end
   end
   return Format.lines(ns.db.session, GetTime(), {
     goldNet = settings.showGoldNet, goldGross = settings.showGoldGross,
