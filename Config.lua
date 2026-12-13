@@ -15,6 +15,7 @@ local SECTIONS = {
     { "showRepAV", "Show Alterac Valley row" },
     { "showRepWSG", "Show Warsong Gulch row" },
     { "showRepAB", "Show Arathi Basin row" },
+    { "showRepDI", "Show Darkspear Islands row" },
   } },
   { "Session", {
     { "countPet", "Count pet kills as mine" },

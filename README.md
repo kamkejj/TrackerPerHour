@@ -12,6 +12,7 @@ A lightweight World of Warcraft addon that shows how much gold, how many kills, 
   - Alterac Valley: Stormpike Guard or Frostwolf Clan
   - Warsong Gulch: Silverwing Sentinels or Warsong Outriders
   - Arathi Basin: League of Arathor or The Defilers
+  - Darkspear Islands: Theramore Expeditionary Force or Darkspear Raiders
 - **Session totals**: gross gold gained, net gold, kill count, and estimated time to your next level.
 - **Pet kills** can count as your own (optional setting).
 - **Two window styles**: minimalist and classic.

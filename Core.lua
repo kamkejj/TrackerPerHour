@@ -8,7 +8,7 @@ ns.TITLE = "Tracker Per Hour"
 local DEFAULT_SETTINGS = {
   showMinimap = true, locked = false,
   showGoldNet = true, showGoldGross = true, showKills = true, showXP = true,
-  showRepAV = true, showRepWSG = true, showRepAB = true,
+  showRepAV = true, showRepWSG = true, showRepAB = true, showRepDI = true,
   countPet = true, autoStart = false,
   style = "minimal",
 }
@@ -27,6 +27,8 @@ local BG_REPS = {
   { key = "av", name = "AV", setting = "showRepAV", Alliance = 730, Horde = 729 }, -- Stormpike Guard, Frostwolf Clan
   { key = "wsg", name = "WSG", setting = "showRepWSG", Alliance = 890, Horde = 889 }, -- Silverwing Sentinels, Warsong Outriders
   { key = "ab", name = "AB", setting = "showRepAB", Alliance = 509, Horde = 510 }, -- League of Arathor, The Defilers
+  -- New in Forever: Theramore Expeditionary Force, Darkspear Raiders
+  { key = "di", name = "DI", setting = "showRepDI", Alliance = 2799, Horde = 2798 },
 }
 
 -- Reputation ranks run from 1 (Hated) to 8 (Exalted). The client's own labels are used when it has them.
