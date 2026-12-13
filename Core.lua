@@ -21,14 +21,14 @@ local COIN_ICONS = {
 }
 
 -- Battleground reputations, one row each. key names the faction in the session, name is the short
--- battleground name the rows show, setting switches the rows on, and Alliance and Horde are the
--- faction IDs for each side.
+-- name the rows show (or a table of names by side, when each side uses its own), setting switches
+-- the rows on, and Alliance and Horde are the faction IDs for each side.
 local BG_REPS = {
   { key = "av", name = "AV", setting = "showRepAV", Alliance = 730, Horde = 729 }, -- Stormpike Guard, Frostwolf Clan
   { key = "wsg", name = "WSG", setting = "showRepWSG", Alliance = 890, Horde = 889 }, -- Silverwing Sentinels, Warsong Outriders
   { key = "ab", name = "AB", setting = "showRepAB", Alliance = 509, Horde = 510 }, -- League of Arathor, The Defilers
   -- New in Forever: Theramore Expeditionary Force, Darkspear Raiders
-  { key = "di", name = "DI", setting = "showRepDI", Alliance = 2799, Horde = 2798 },
+  { key = "di", name = { Alliance = "DI", Horde = "DR" }, setting = "showRepDI", Alliance = 2799, Horde = 2798 },
 }
 
 -- Reputation ranks run from 1 (Hated) to 8 (Exalted). The client's own labels are used when it has them.
@@ -120,7 +120,8 @@ function ns.lines()
   for _, rep in ipairs(BG_REPS) do
     if settings[rep.setting] then
       local factionID = rep[side]
-      reps[#reps + 1] = { rep.key, rep.name, factionID and nextRank(factionID) }
+      local name = type(rep.name) == "table" and (rep.name[side] or rep.name.Alliance) or rep.name
+      reps[#reps + 1] = { rep.key, name, factionID and nextRank(factionID) }
     end
   end
   return Format.lines(ns.db.session, GetTime(), {
