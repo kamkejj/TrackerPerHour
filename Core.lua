@@ -8,7 +8,7 @@ ns.TITLE = "Tracker Per Hour"
 local DEFAULT_SETTINGS = {
   showMinimap = true, locked = false,
   showGoldNet = true, showGoldGross = true, showKills = true, showXP = true,
-  showRepAV = true, showRepWSG = true, showRepAB = true, showRepDI = true,
+  showRepAV = false, showRepWSG = false, showRepAB = false, showRepDI = false,
   countPet = true, autoStart = false,
   style = "minimal",
 }
