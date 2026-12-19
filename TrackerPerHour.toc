@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Tracker Per Hour
-## Notes: Gold, kills, experience and battleground reputation per hour for a session you start and stop. /tph
+## Notes: Gold, kills, experience, battleground reputation and PvP rank points per hour for a session you start and stop. /tph
 ## Author: Otton
 ## Version: 1.0-beta
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01

@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Tracks Alterac Valley reputation: a rolling per-hour rate and a session total for Stormpike Guard (Alliance) or Frostwolf Clan (Horde). Turn the row off under Battleground reputation in settings.
+- Tracks Alterac Valley reputation: a rolling per-hour rate and a session total for Stormpike Guard (Alliance) or Frostwolf Clan (Horde). Turn the row off under PvP in settings.
+- Tracks PvP rank points: a rolling per-hour rate and session total, plus the points still needed for your next rank and the time to reach it at your current pace. Turn the rows off under PvP in settings.
 
 ## 1.0-beta
 

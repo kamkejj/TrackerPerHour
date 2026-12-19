@@ -47,7 +47,9 @@ end
 
 -- view: { goldNet, goldGross, kills, xp = which rows to show; xpNow, xpMax = the XP bar;
 --         level = the character's level; xpOff = character cannot gain XP; coinUnits = see Format.coin;
---         reps = a list of { key, label } for the reputation rows to show, in order }
+--         reps = a list of { key, label } for the reputation rows to show, in order;
+--         rankPoints = show the rank points rows; rank = the PvP rank as Session.rank takes it, or nil
+--         if the client does not say; topRank = the highest rank there is }
 -- Returns rows of { label, rate, total }, used by both the window and the minimap tooltip.
 function Format.lines(s, now, view)
   local lines = {}
@@ -78,6 +80,22 @@ function Format.lines(s, now, view)
     local recent, total = s.recentRep and s.recentRep[key], s.rep and s.rep[key] or 0
     lines[#lines + 1] = { rep[2] .. " (rolling)", rateText(Session.rollingPerHour(s, recent, now), Format.count),
       Format.count(total) }
+  end
+  if view.rankPoints then
+    local key = Session.RANK_KEY
+    local text, rate = rateText(Session.rollingPerHour(s, s.recentRep and s.recentRep[key], now), Format.count)
+    lines[#lines + 1] = { "RP (rolling)", text, Format.count(s.rep and s.rep[key] or 0) }
+    local rank = view.rank
+    if not rank then
+      lines[#lines + 1] = { "To next rank", NO_VALUE, NO_VALUE }
+    elseif rank.level >= view.topRank then
+      lines[#lines + 1] = { "Rank " .. rank.level, "top rank", NO_VALUE }
+    else
+      -- Ranks need a few thousand points at most, so the exact number fits.
+      local needed = math.max(0, rank.threshold - rank.earned)
+      local eta = rate and rate > 0 and Format.duration(needed / rate * 3600) or NO_VALUE
+      lines[#lines + 1] = { "To rank " .. (rank.level + 1), string.format("%d RP", needed), eta }
+    end
   end
   return lines
 end

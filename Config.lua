@@ -11,8 +11,9 @@ local SECTIONS = {
     { "showKills", "Show kills row" },
     { "showXP", "Show XP (rolling) row" },
   } },
-  { "Battleground reputation", {
-    { "showRepAV", "Show Alterac Valley row" },
+  { "PvP", {
+    { "showRepAV", "Show Alterac Valley reputation row" },
+    { "showRankPoints", "Show rank points rows" },
   } },
   { "Session", {
     { "countPet", "Count pet kills as mine" },
