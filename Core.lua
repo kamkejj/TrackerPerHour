@@ -9,6 +9,7 @@ local DEFAULT_SETTINGS = {
   showMinimap = true, locked = false,
   showGoldNet = true, showGoldGross = true, showKills = true, showXP = true,
   showRepAV = false, showRepWSG = false, showRepAB = false, showRepDI = false,
+  showRankPoints = true,
   countPet = true, autoStart = false,
   style = "minimal",
 }
@@ -86,6 +87,25 @@ local function nextRank(factionID)
   return progress
 end
 
+-- On Forever the PvP rank is a renown faction: the renown level is the rank (0 is Civilian), and the
+-- renown reputation is the rank points earned toward the next rank. ForeverDungeonJournal and
+-- EnhanceQoL read it the same way.
+local RANK_FACTION, TOP_RANK = 2800, 14
+
+-- The PvP rank as Session.rank takes it, or nil if the client does not say.
+local function pvpRank()
+  if not (C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo) then return nil end
+  local info = C_MajorFactions.GetMajorFactionProgressionInfo(RANK_FACTION)
+  if not info then return nil end
+  local rank = { level = info.renownLevel, earned = info.renownReputationEarned, threshold = info.renownLevelThreshold }
+  for _, field in ipairs({ "level", "earned", "threshold" }) do
+    -- Comparing a secret value raises an error, so it is checked before anything else.
+    local value = rank[field]
+    if issecretvalue(value) or type(value) ~= "number" then return nil end
+  end
+  return rank
+end
+
 -- The windows add functions here to redraw when the session or a setting changes.
 ns.listeners = {}
 function ns.changed()
@@ -93,7 +113,7 @@ function ns.changed()
 end
 
 function ns.start()
-  Session.start(ns.db.session, GetTime(), GetMoney(), UnitXP("player"), UnitXPMax("player"), repStandings())
+  Session.start(ns.db.session, GetTime(), GetMoney(), UnitXP("player"), UnitXPMax("player"), repStandings(), pvpRank())
   ns.changed()
 end
 
@@ -129,6 +149,7 @@ function ns.lines()
     kills = settings.showKills, xp = settings.showXP,
     xpNow = UnitXP("player"), xpMax = UnitXPMax("player"), level = UnitLevel("player"),
     xpOff = cannotGainXP(), coinUnits = COIN_ICONS, reps = reps,
+    rankPoints = settings.showRankPoints, rank = settings.showRankPoints and pvpRank() or nil, topRank = TOP_RANK,
   })
 end
 
@@ -174,6 +195,7 @@ end
 
 function events.UPDATE_FACTION()
   for key, value in pairs(repStandings()) do Session.rep(ns.db.session, key, value, GetTime()) end
+  Session.rank(ns.db.session, pvpRank(), GetTime())
 end
 
 function events.PARTY_KILL(attackerGUID)

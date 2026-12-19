@@ -59,7 +59,9 @@ end
 --         level = the character's level; xpOff = character cannot gain XP; coinUnits = see Format.coin;
 --         reps = a list of { key, name, nextRank } for the reputation rows to show, in order, where
 --         nextRank is { needed, rank, earned, size } for the next rank, { maxed, rank } at the top one,
---         or nil if unknown }
+--         or nil if unknown;
+--         rankPoints = show the rank points rows; rank = the PvP rank as Session.rank takes it, or nil
+--         if the client does not say; topRank = the highest rank there is }
 -- Returns rows of { label, rate, total }, used by both the window and the minimap tooltip.
 function Format.lines(s, now, view)
   local lines = {}
@@ -100,6 +102,24 @@ function Format.lines(s, now, view)
       local left = Format.exact(nextRank.needed) .. " left"
       if rate and rate > 0 then left = left .. " (" .. Format.duration(nextRank.needed / rate * 3600) .. ")" end
       lines[#lines + 1] = { name .. " to " .. nextRank.rank, progress, left }
+    end
+  end
+  if view.rankPoints then
+    local key = Session.RANK_KEY
+    local text, rate = rateText(Session.rollingPerHour(s, s.recentRep and s.recentRep[key], now), Format.count)
+    lines[#lines + 1] = { "RP (rolling)", text, Format.count(s.rep and s.rep[key] or 0) }
+    local rank = view.rank
+    if not rank then
+      lines[#lines + 1] = { "To next rank", NO_VALUE, NO_VALUE }
+    elseif rank.level >= view.topRank then
+      lines[#lines + 1] = { "Rank " .. rank.level, "top rank", NO_VALUE }
+    else
+      -- Laid out like the reputation rows: progress through the rank, then what is left and how long it will take.
+      local needed = math.max(0, rank.threshold - rank.earned)
+      local left = Format.exact(needed) .. " left"
+      if rate and rate > 0 then left = left .. " (" .. Format.duration(needed / rate * 3600) .. ")" end
+      lines[#lines + 1] = { "To rank " .. (rank.level + 1),
+        Format.exact(rank.earned) .. "/" .. Format.exact(rank.threshold), left }
     end
   end
   return lines

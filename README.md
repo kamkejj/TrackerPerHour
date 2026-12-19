@@ -1,6 +1,6 @@
 # Tracker Per Hour
 
-A lightweight World of Warcraft addon that shows how much gold, how many kills, how much experience and how much battleground reputation you earn per hour. Start a session when you begin farming or questing, and stop or reset it whenever you like.
+A lightweight World of Warcraft addon that shows how much gold, how many kills, how much experience, battleground reputation and PvP rank points you earn per hour. Start a session when you begin farming or questing, and stop or reset it whenever you like.
 
 > **For WoW Forever only.** This addon is built for the WoW Forever client and is not supported on Retail, Classic Era or other versions of the game.
 
@@ -13,6 +13,7 @@ A lightweight World of Warcraft addon that shows how much gold, how many kills, 
   - Warsong Gulch: Silverwing Sentinels or Warsong Outriders
   - Arathi Basin: League of Arathor or The Defilers
   - Darkspear Islands: Theramore Expeditionary Force or Darkspear Raiders
+- **PvP rank points**: a rolling per-hour rate and session total, plus your progress through the current rank, the points still needed for your next rank and how long it will take at your current pace.
 - **Session totals**: gross gold gained, net gold, kill count, and estimated time to your next level.
 - **Pet kills** can count as your own (optional setting).
 - **Two window styles**: minimalist and classic.

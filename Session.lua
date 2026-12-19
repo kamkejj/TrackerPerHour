@@ -7,6 +7,7 @@ ns.Session = Session
 
 local RATE_GATE_SECONDS = 30
 local ROLLING_SECONDS = 3600
+Session.RANK_KEY = "rank"
 
 function Session.reset(s)
   -- firstStartedAt: when Start was first pressed, which a stop does not move. The rolling rates use it.
@@ -18,6 +19,8 @@ function Session.reset(s)
   -- Reputation is kept per faction key (such as "av"): rep[key] is the session total, recentRep[key]
   -- its rolling list and lastRep[key] the standing last seen.
   s.rep, s.recentRep, s.lastRep = {}, {}, {}
+  -- The PvP rank last seen, as Session.rank takes it. Its rank points are kept as reputation under RANK_KEY.
+  s.lastRank = nil
   return s
 end
 
@@ -26,13 +29,15 @@ function Session.new()
 end
 
 -- reps: the current standing of each tracked faction, by key; a faction left out is picked up on its first change.
-function Session.start(s, now, money, xp, xpMax, reps)
+-- rank: the PvP rank, as Session.rank takes it, or nil to pick it up on its first change.
+function Session.start(s, now, money, xp, xpMax, reps, rank)
   if s.running then return end
   s.running, s.startedAt = true, now
   s.firstStartedAt = s.firstStartedAt or now
   s.lastMoney, s.lastXP, s.lastXPMax = money, xp, xpMax
   s.lastRep = {}
   for key, standing in pairs(reps or {}) do s.lastRep[key] = standing end
+  s.lastRank = rank
 end
 
 function Session.stop(s, now)
@@ -97,15 +102,41 @@ function Session.xp(s, xp, xpMax, now)
   if change > 0 then remember(s, "recentXP", change, now) end
 end
 
+-- Sessions saved before reputation was tracked have none of these tables.
+local function repTables(s)
+  s.rep, s.recentRep, s.lastRep = s.rep or {}, s.recentRep or {}, s.lastRep or {}
+end
+
+local function addRep(s, key, change, now)
+  s.rep[key] = (s.rep[key] or 0) + change
+  remember(s.recentRep, key, change, now)
+end
+
 -- standing: the faction's total reputation, which keeps counting up across Friendly, Honored and so on.
 -- Losses count against gains, as spent coin does.
 function Session.rep(s, key, standing, now)
   if not s.running or standing == nil then return end
-  -- Sessions saved before reputation was tracked have none of these tables.
-  s.rep, s.recentRep, s.lastRep = s.rep or {}, s.recentRep or {}, s.lastRep or {}
+  repTables(s)
   local last = s.lastRep[key]
   s.lastRep[key] = standing
   if last == nil or standing == last then return end
-  s.rep[key] = (s.rep[key] or 0) + standing - last
-  remember(s.recentRep, key, standing - last, now)
+  addRep(s, key, standing - last, now)
+end
+
+-- rank: { level, earned, threshold }. earned is the rank points toward the next rank and counts up from
+-- 0 to threshold, when level goes up and earned starts again, as the XP bar does on a level-up.
+function Session.rank(s, rank, now)
+  if not s.running or rank == nil then return end
+  repTables(s)
+  local last = s.lastRank
+  s.lastRank = rank
+  if last == nil then return end
+  local change
+  if rank.level == last.level then
+    change = rank.earned - last.earned
+  elseif rank.level == last.level + 1 then
+    change = last.threshold - last.earned + rank.earned
+  end
+  -- A rank gained or lost by more than one step cannot be measured, so it is left out.
+  if change and change ~= 0 then addRep(s, Session.RANK_KEY, change, now) end
 end

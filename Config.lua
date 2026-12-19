@@ -17,6 +17,9 @@ local SECTIONS = {
     { "showRepAB", "Show Arathi Basin row" },
     { "showRepDI", "Show Darkspear Islands row" },
   } },
+  { "PvP rank", {
+    { "showRankPoints", "Show rank points rows" },
+  } },
   { "Session", {
     { "countPet", "Count pet kills as mine" },
     { "autoStart", "Start a session on login" },

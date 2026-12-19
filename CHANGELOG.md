@@ -5,6 +5,7 @@
 - Tracks Alterac Valley reputation: a rolling per-hour rate and a session total for Stormpike Guard (Alliance) or Frostwolf Clan (Horde). The row is off by default; turn it on under Battleground reputation in settings.
 - Tracks Warsong Gulch reputation (Silverwing Sentinels or Warsong Outriders) and Arathi Basin reputation (League of Arathor or The Defilers) and Darkspear Islands reputation (Theramore Expeditionary Force or Darkspear Raiders) the same way, each with its own row and setting, all off by default.
 - Each battleground also shows progress through the current rank (such as "AV to Revered: 7,750/12,000"), the reputation still needed for the next rank and the time to reach it at the rolling rate. At Exalted it shows the rank instead.
+- Tracks PvP rank points: a rolling per-hour rate and session total, plus progress through the current rank, the points still needed for the next one and the time to reach it at your current pace. Turn the rows off under PvP rank in settings.
 
 ## 1.0-beta
 
