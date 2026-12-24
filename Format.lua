@@ -61,7 +61,8 @@ end
 --         nextRank is { needed, rank, earned, size } for the next rank, { maxed, rank } at the top one,
 --         or nil if unknown;
 --         rankPoints = show the rank points rows; rank = the PvP rank as Session.rank takes it, or nil
---         if the client does not say; topRank = the highest rank there is }
+--         if the client does not say; topRank = the highest rank there is;
+--         petXP = show the pet XP rows; pet = the active pet as Session.pet takes it, or nil if there is none }
 -- Returns rows of { label, rate, total }, used by both the window and the minimap tooltip.
 function Format.lines(s, now, view)
   local lines = {}
@@ -120,6 +121,29 @@ function Format.lines(s, now, view)
       if rate and rate > 0 then left = left .. " (" .. Format.duration(needed / rate * 3600) .. ")" end
       lines[#lines + 1] = { "To rank " .. (rank.level + 1),
         Format.exact(rank.earned) .. "/" .. Format.exact(rank.threshold), left }
+    end
+  end
+  if view.petXP then
+    local text, rate = rateText(Session.rollingPerHour(s, s.recentPetXP, now), Format.count)
+    lines[#lines + 1] = { "Pet XP (rolling)", text, Format.count(s.petXP or 0) }
+    local pet = view.pet
+    if not pet then
+      lines[#lines + 1] = { "Pet", "no pet out", NO_VALUE }
+    else
+      -- Laid out like the rank row: the pet's level, its progress through it, then what is left and how
+      -- long it will take. A pet cannot pass its hunter's level, so at that level the time is left out.
+      local progress = pet.xpMax > 0 and Format.exact(pet.xp) .. "/" .. Format.exact(pet.xpMax) or NO_VALUE
+      local left
+      if pet.level >= view.level then
+        left = "at your level"
+      elseif pet.xpMax > 0 then
+        local needed = math.max(0, pet.xpMax - pet.xp)
+        left = Format.exact(needed) .. " left"
+        if rate and rate > 0 then left = left .. " (" .. Format.duration(needed / rate * 3600) .. ")" end
+      else
+        left = NO_VALUE
+      end
+      lines[#lines + 1] = { "Pet level " .. pet.level, progress, left }
     end
   end
   return lines

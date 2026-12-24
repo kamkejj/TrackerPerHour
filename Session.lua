@@ -21,6 +21,8 @@ function Session.reset(s)
   s.rep, s.recentRep, s.lastRep = {}, {}, {}
   -- The PvP rank last seen, as Session.rank takes it. Its rank points are kept as reputation under RANK_KEY.
   s.lastRank = nil
+  -- The hunter pet's XP: the session total, its rolling list, and the pet last seen, as Session.pet takes it.
+  s.petXP, s.recentPetXP, s.lastPet = 0, {}, nil
   return s
 end
 
@@ -30,7 +32,8 @@ end
 
 -- reps: the current standing of each tracked faction, by key; a faction left out is picked up on its first change.
 -- rank: the PvP rank, as Session.rank takes it, or nil to pick it up on its first change.
-function Session.start(s, now, money, xp, xpMax, reps, rank)
+-- pet: the active pet, as Session.pet takes it, or nil if there is none.
+function Session.start(s, now, money, xp, xpMax, reps, rank, pet)
   if s.running then return end
   s.running, s.startedAt = true, now
   s.firstStartedAt = s.firstStartedAt or now
@@ -38,6 +41,7 @@ function Session.start(s, now, money, xp, xpMax, reps, rank)
   s.lastRep = {}
   for key, standing in pairs(reps or {}) do s.lastRep[key] = standing end
   s.lastRank = rank
+  s.lastPet = pet
 end
 
 function Session.stop(s, now)
@@ -139,4 +143,29 @@ function Session.rank(s, rank, now)
   end
   -- A rank gained or lost by more than one step cannot be measured, so it is left out.
   if change and change ~= 0 then addRep(s, Session.RANK_KEY, change, now) end
+end
+
+-- pet: { id, level, xp, xpMax } for the active pet, or nil when there is none. id tells one pet from
+-- another and may be nil when the client does not say. xp counts up from 0 to xpMax, then level goes
+-- up and xp starts again, as the player's XP bar does.
+-- Swapping pets starts counting afresh from the new pet, so its XP is not taken as XP gained.
+function Session.pet(s, pet, now)
+  if not s.running then return end
+  -- Sessions saved before pet XP was tracked have none of these.
+  s.petXP, s.recentPetXP = s.petXP or 0, s.recentPetXP or {}
+  local last = s.lastPet
+  s.lastPet = pet
+  if last == nil or pet == nil then return end
+  if last.id ~= nil and pet.id ~= nil and last.id ~= pet.id then return end
+  local change
+  if pet.level == last.level then
+    change = pet.xp - last.xp
+  elseif pet.level == last.level + 1 then
+    change = last.xpMax - last.xp + pet.xp
+  end
+  -- Pets do not lose XP, so a drop means another pet the id could not tell apart; it is left out.
+  if change and change > 0 then
+    s.petXP = s.petXP + change
+    remember(s, "recentPetXP", change, now)
+  end
 end
