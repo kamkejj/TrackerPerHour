@@ -20,6 +20,9 @@ local SECTIONS = {
   { "PvP rank", {
     { "showRankPoints", "Show rank points rows" },
   } },
+  { "Hunter pet", {
+    { "showPetXP", "Show pet XP rows (hunters only)" },
+  } },
   { "Session", {
     { "countPet", "Count pet kills as mine" },
     { "autoStart", "Start a session on login" },

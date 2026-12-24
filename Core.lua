@@ -10,6 +10,7 @@ local DEFAULT_SETTINGS = {
   showGoldNet = true, showGoldGross = true, showKills = true, showXP = true,
   showRepAV = false, showRepWSG = false, showRepAB = false, showRepDI = false,
   showRankPoints = true,
+  showPetXP = true,
   countPet = true, autoStart = false,
   style = "minimal",
 }
@@ -106,6 +107,27 @@ local function pvpRank()
   return rank
 end
 
+-- Only hunters have a pet that earns XP. The class token is the same in every language.
+local function isHunter()
+  return select(2, UnitClass("player")) == "HUNTER"
+end
+
+-- The active pet as Session.pet takes it, or nil if there is none or the client does not say.
+local function activePet()
+  if not (GetPetExperience and UnitExists("pet")) then return nil end
+  local xp, xpMax = GetPetExperience()
+  local pet = { level = UnitLevel("pet"), xp = xp, xpMax = xpMax }
+  for _, field in ipairs({ "level", "xp", "xpMax" }) do
+    -- Comparing a secret value raises an error, so it is checked before anything else.
+    local value = pet[field]
+    if issecretvalue(value) or type(value) ~= "number" then return nil end
+  end
+  -- The GUID tells one pet from another when the client gives it.
+  local guid = UnitGUID("pet")
+  if not issecretvalue(guid) then pet.id = guid end
+  return pet
+end
+
 -- The windows add functions here to redraw when the session or a setting changes.
 ns.listeners = {}
 function ns.changed()
@@ -113,7 +135,8 @@ function ns.changed()
 end
 
 function ns.start()
-  Session.start(ns.db.session, GetTime(), GetMoney(), UnitXP("player"), UnitXPMax("player"), repStandings(), pvpRank())
+  Session.start(ns.db.session, GetTime(), GetMoney(), UnitXP("player"), UnitXPMax("player"), repStandings(), pvpRank(),
+    activePet())
   ns.changed()
 end
 
@@ -137,6 +160,7 @@ end
 function ns.lines()
   local settings = ns.db.settings
   local side, reps = UnitFactionGroup("player"), {}
+  local showPet = settings.showPetXP and isHunter()
   for _, rep in ipairs(BG_REPS) do
     if settings[rep.setting] then
       local factionID = rep[side]
@@ -150,6 +174,7 @@ function ns.lines()
     xpNow = UnitXP("player"), xpMax = UnitXPMax("player"), level = UnitLevel("player"),
     xpOff = cannotGainXP(), coinUnits = COIN_ICONS, reps = reps,
     rankPoints = settings.showRankPoints, rank = settings.showRankPoints and pvpRank() or nil, topRank = TOP_RANK,
+    petXP = showPet, pet = showPet and activePet() or nil,
   })
 end
 
@@ -189,13 +214,31 @@ function events.PLAYER_MONEY()
   Session.money(ns.db.session, GetMoney(), GetTime())
 end
 
+-- Pet XP is counted by difference, so updating it on more events than it needs counts nothing twice.
+local function petUpdate()
+  Session.pet(ns.db.session, activePet(), GetTime())
+end
+
 function events.PLAYER_XP_UPDATE()
   Session.xp(ns.db.session, UnitXP("player"), UnitXPMax("player"), GetTime())
+  -- A kill gives the pet XP too, so this keeps pet XP counted if the pet XP event is missing.
+  petUpdate()
 end
 
 function events.UPDATE_FACTION()
   for key, value in pairs(repStandings()) do Session.rep(ns.db.session, key, value, GetTime()) end
   Session.rank(ns.db.session, pvpRank(), GetTime())
+end
+
+events.UNIT_PET_EXPERIENCE = petUpdate
+
+-- A pet called, dismissed or swapped. Session.pet starts counting afresh from the new one.
+function events.UNIT_PET(unit)
+  if unit == "player" then petUpdate() end
+end
+
+function events.UNIT_LEVEL(unit)
+  if unit == "pet" then petUpdate() end
 end
 
 function events.PARTY_KILL(attackerGUID)
@@ -205,7 +248,12 @@ function events.PARTY_KILL(attackerGUID)
 end
 
 local frame = CreateFrame("Frame")
-for event in pairs(events) do frame:RegisterEvent(event) end
+-- The pet XP event is not confirmed to exist on Forever, and registering an unknown event raises an
+-- error, so it is only tried. Without it, pet XP is still counted when the player's XP changes.
+local OPTIONAL_EVENTS = { UNIT_PET_EXPERIENCE = true }
+for event in pairs(events) do
+  if OPTIONAL_EVENTS[event] then pcall(frame.RegisterEvent, frame, event) else frame:RegisterEvent(event) end
+end
 frame:SetScript("OnEvent", function(_, event, ...) events[event](...) end)
 
 local commands = {
